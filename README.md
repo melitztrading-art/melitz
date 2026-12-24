@@ -1,6 +1,6 @@
 # Melitz Bahrain – order pages
 
-- `order/` – customer order form (with prices)
+- `/` (home) – customer order form (with prices); `order/` redirects here
 - `catalog/` – product catalogue (no prices)
 - `sales/` – salesman order page (not linked from the home page)
 
