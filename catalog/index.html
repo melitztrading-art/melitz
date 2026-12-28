@@ -168,7 +168,7 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
 <div class="totbox" id="totbox" hidden></div>
 <button type="button" class="clr" id="clr"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Clear order</button>
 </form>
-<p class="small">Orders go to Melitz on WhatsApp: +973 3401 4154 · We reply with prices and delivery</p>
+<p class="small">Orders go to Melitz on WhatsApp: +973 3401 4154 · Prices in BD, excluding 10% VAT · VAT is added to the total</p>
 </main>
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-labelledby="lbn"><div class="lbt"><div><b id="lbn"></b><span id="lbp"></span></div><button type="button" class="lbx" id="lbx" aria-label="Close">&times;</button></div><div class="lbs" id="lbs"></div><div class="lbn"><button type="button" class="nv" id="lbprev" aria-label="Previous photo">&lsaquo;</button><div class="dots" id="lbd"></div><button type="button" class="nv" id="lbnext" aria-label="Next photo">&rsaquo;</button><button type="button" class="lbo" id="lbo">Order this</button></div></div>
 <div class="toast" id="toast" role="status" hidden><span>Order cleared</span><button type="button" id="undo">Undo</button></div>
@@ -197,7 +197,6 @@ const ITEMS=[
 {id:'float-square',m:'MTP052 Square',n:'Float Switch · square float, twist-lock weight',c:'acc',vp:[1.4,1.55,1.8],v:['MTP052-2M Square','MTP052-3M Square','MTP052-5M Square']},
 {id:'float-round',m:'MTP053 Round',n:'Float Switch · round ball float, twist-lock weight',c:'acc',vp:[1.4,1.55,1.8],v:['MTP053-2M Round','MTP053-3M Round','MTP053-5M Round']}
 ];
-ITEMS.forEach(it=>{delete it.p;delete it.vp});
 const PHONE='97334014154',KEY='melitz-order-v3';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bd=x=>x.toFixed(3);
@@ -205,7 +204,8 @@ const step=(k,l,pk)=>`<div class="step"${pk?` data-pk="${pk}"`:''}><button type=
 const card=it=>`<article class="card" id="c-${it.id}" data-c="${it.c}">
 <div class="ph"><img src="img/${it.id}.jpg" alt="${esc(it.m+' '+it.n)}" loading="lazy">${it.nw?'<span class="badge">New</span>':''}<span class="tick" aria-hidden="true">✓</span><span class="zm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>Zoom</span></div>
 <div class="info"><div class="m">${esc(it.m)}</div><div class="n">${esc(it.n)}</div>
-${it.pk?`<div class="pk">Sold in packs of ${it.pk} pcs</div>`:''}${it.v?`<div class="vars">${it.v.map((v,j)=>`<div class="vr"><span>${esc(v)}</span>${step(it.id+'-'+j,v)}</div>`).join('')}</div>`:step(it.id,it.m,it.pk)}
+${it.p?`<div class="pr"><b><small>BD</small>${bd(it.p)}</b><span>per piece · excl. VAT</span></div>`:it.vp?`<div class="pr"><b><small>from BD</small>${bd(Math.min(...it.vp))}</b><span>per piece · excl. VAT</span></div>`:'<div class="pr"><span>Price on request</span></div>'}
+${it.pk?`<div class="pk">Sold in packs of ${it.pk} pcs</div>`:''}${it.v?`<div class="vars">${it.v.map((v,j)=>`<div class="vr"><span>${esc(v)}${it.vp?`<br><b style="color:var(--red)">BD ${bd(it.vp[j])}</b>`:''}</span>${step(it.id+'-'+j,v)}</div>`).join('')}</div>`:step(it.id,it.m,it.pk)}
 </div></article>`;
 document.getElementById('list').innerHTML=CATS.slice(1).map(([k,l])=>`<section data-sec="${k}"><h2 class="cat">${esc(l)}</h2><div class="grid">${ITEMS.filter(i=>i.c===k).map(card).join('')}</div></section>`).join('');
 const chips=document.getElementById('chips');
@@ -246,8 +246,8 @@ document.getElementById('bclr').addEventListener('click',clearAll);
 document.getElementById('undo').addEventListener('click',()=>{if(undoSnap){for(const k in undoSnap){const e=document.getElementById(k);if(e)e.value=undoSnap[k]}undoSnap=null;update()}document.getElementById('toast').hidden=true});
 const LINK=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://claude.ai/artifact/SweBSwswK97iP51FH4Hidm';
 let dl=null;(async()=>{try{dl=await claude.use('downloads')}catch(e){dl=null}if(!dl){dl={save:async o=>{const d=o.data,b=d instanceof Blob?d:new Blob([d]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=o.filename||'file';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}}}})();
-const priceTxt=it=>it.pk?'Pack of '+it.pk+' pcs':it.v?'Sizes: '+it.v.map(v=>v.replace(/^MTP05\d-/,'').replace(/ (Square|Round)$/,'')).join(' · '):'';
-const msg=it=>'*MELITZ · '+(it.m+(it.m!==it.n&&!/·/.test(it.n)?' '+it.n:'')).trim()+'*\n'+(priceTxt(it)?priceTxt(it)+'\n':'')+'\n👉 *ORDER NOW:* '+LINK+'#'+it.id;
+const priceTxt=it=>it.p?'BD '+bd(it.p)+(it.pk?' per piece · pack of '+it.pk:' per piece'):it.vp?'From BD '+bd(Math.min(...it.vp))+' (2M · 3M · 5M)':'Price on request';
+const msg=it=>'*MELITZ · '+(it.m+(it.m!==it.n&&!/·/.test(it.n)?' '+it.n:'')).trim()+'*\n'+priceTxt(it)+' + VAT\n\n👉 *ORDER NOW:* '+LINK+'#'+it.id;
 document.getElementById('kg').innerHTML=ITEMS.map(it=>`<div class="ki"><img src="img/share/${it.id}.jpg" alt="${esc(it.m)} WhatsApp photo" loading="lazy"><div class="kb"><button type="button" data-sv="${it.id}">Save photo</button><button type="button" class="pri" data-cp="${it.id}">Copy message</button><p class="ok" id="ok-${it.id}"></p></div></div>`).join('');
 document.getElementById('kg').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.sv||b.dataset.cp,it=ITEMS.find(x=>x.id===id),ok=document.getElementById('ok-'+id);
  if(b.dataset.cp){try{await navigator.clipboard.writeText(msg(it));ok.textContent='Message copied — paste it as the photo caption.'}catch(er){ok.textContent='Copy blocked here. Long-press to copy: '+msg(it)}}
@@ -266,7 +266,7 @@ const lb=document.getElementById('lb'),lbs=document.getElementById('lbs'),lbd=do
 const lbIdx=()=>Math.round(lbs.scrollLeft/Math.max(1,lbs.clientWidth));
 const lbSync=()=>{const i=lbIdx(),n=lbs.children.length;[...lbd.children].forEach((d,j)=>d.classList.toggle('on',j===i));document.getElementById('lbprev').disabled=i<=0;document.getElementById('lbnext').disabled=i>=n-1};
 const openLb=id=>{const it=ITEMS.find(x=>x.id===id);if(!it)return;lbIt=it;lbLast=document.activeElement;const g=(GAL[id]||[id]).map(p=>'img/'+p+'.jpg');
- document.getElementById('lbn').textContent=it.m+(it.m!==it.n&&!/·/.test(it.n)?' '+it.n:'');document.getElementById('lbp').textContent=priceTxt(it);
+ document.getElementById('lbn').textContent=it.m+(it.m!==it.n&&!/·/.test(it.n)?' '+it.n:'');document.getElementById('lbp').textContent=priceTxt(it)+' + VAT';
  lbs.innerHTML=g.map((src,i)=>`<figure><img src="${src}" alt="${esc(it.m)} photo ${i+1} of ${g.length}"></figure>`).join('');
  lbd.innerHTML=g.length>1?g.map(()=>'<i></i>').join(''):'';document.querySelectorAll('.nv').forEach(b=>b.hidden=g.length<2);
  lb.hidden=false;document.body.style.overflow='hidden';lbs.scrollLeft=0;lbSync();document.getElementById('lbx').focus()};
