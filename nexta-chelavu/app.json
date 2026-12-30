@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Nexta Chelavu",
+    "slug": "nexta-chelavu",
+    "scheme": "nextachelavu",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.nexta.chelavu",
+      "supportsTablet": false,
+      "config": { "usesNonExemptEncryption": false }
+    },
+    "web": { "favicon": "./assets/favicon.png" },
+    "plugins": [
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "ചെലവ് വോയ്സ് ആയി പറയാൻ മൈക്ക് വേണം.",
+          "speechRecognitionPermission": "പറഞ്ഞത് എഴുത്താക്കി വിഭാഗം കണ്ടെത്താൻ ഇത് വേണം."
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      ["expo-notifications", { "enableRemoteNotifications": false }]
+    ]
+  }
+}

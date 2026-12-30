@@ -1,0 +1,55 @@
+name: Nexta Chelavu iOS (unsigned IPA)
+on:
+  push:
+    paths: ['nexta-chelavu/**', '.github/workflows/nexta-chelavu-ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexta-chelavu-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: nexta-chelavu
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: nexta-chelavu/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: nexta-chelavu/package-lock.json }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: nexta-chelavu/ios
+      - name: Build without signing (Sideloadly signs it)
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/NextaChelavu.xcworkspace -scheme NextaChelavu -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee xcodebuild.log | grep -E "error:|warning: Run script|BUILD" || { tail -80 xcodebuild.log; exit 1; }
+      - name: Package and check the IPA
+        run: |
+          APP=build/Build/Products/Release-iphoneos/NextaChelavu.app
+          test -f "$APP/main.jsbundle"
+          plutil -extract CFBundleURLTypes json -o - "$APP/Info.plist" | grep nextachelavu
+          plutil -extract MinimumOSVersion raw "$APP/Info.plist"
+          mkdir Payload && cp -R "$APP" Payload/
+          zip -qry NextaChelavu.ipa Payload && ls -lh NextaChelavu.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NextaChelavu-ipa
+          path: nexta-chelavu/NextaChelavu.ipa
+          if-no-files-found: error
+          retention-days: 90
